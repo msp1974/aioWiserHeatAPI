@@ -232,7 +232,9 @@ class _WiserOpentherm(object):
 
     @property
     def is_configured(self) -> bool:
-        """Keep a known OpenTherm installation distinct during outages."""
+        """Prefer explicit boiler control type, including during startup outages."""
+        if self._control_type == "HeatSourceType_OpenTherm":
+            return True
         return not self.is_relay_controlled and (self._ever_connected or self.enabled)
 
     @property
