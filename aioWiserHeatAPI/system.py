@@ -56,6 +56,7 @@ class _WiserSystem(object):
             opentherm_data,
             self._system_data.get("OpenThermConnectionStatus", TEXT_UNKNOWN),
             opentherm_ever_connected,
+            (self._system_data.get("BoilerSettings") or {}).get("ControlType"),
         )
         self._signal = _WiserSignalStrength(self._device_data)
         self._upgrade_data = _WiserFirmareUpgradeInfo(self._data.get("UpgradeInfo", {}))

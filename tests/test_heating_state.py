@@ -87,6 +87,31 @@ class PassiveScheduleTest(unittest.IsolatedAsyncioTestCase):
 
 
 class HeatingStateTest(unittest.TestCase):
+    def test_control_type_takes_precedence_over_connection_evidence(self):
+        for control_type in (
+            "HeatSourceType_OpenTherm", "HeatSourceType_RelayControlled",
+            None, "Unknown",
+        ):
+            for status in ("Connected", "Disconnected", "Unknown"):
+                for enabled in (False, True):
+                    for remembered in (False, True):
+                        with self.subTest(
+                            control_type=control_type, status=status,
+                            enabled=enabled, remembered=remembered,
+                        ):
+                            ot = _WiserOpentherm(
+                                None, {"Enabled": enabled}, status,
+                                remembered, control_type,
+                            )
+                            expected = (
+                                control_type == "HeatSourceType_OpenTherm"
+                                or (
+                                    control_type != "HeatSourceType_RelayControlled"
+                                    and (enabled or remembered or status == "Connected")
+                                )
+                            )
+                            self.assertIs(ot.is_configured, expected)
+
     def test_relay_rooms_keep_using_control_output(self):
         for status in ("On", "Off"):
             for demand in (0, 50):
@@ -156,6 +181,65 @@ class HeatingStateTest(unittest.TestCase):
 
 
 class HeatingRefreshTest(unittest.IsolatedAsyncioTestCase):
+    async def test_explicit_opentherm_startup_outage_and_recovery(self):
+        self.domain["System"]["BoilerSettings"] = {
+            "ControlType": "HeatSourceType_OpenTherm",
+        }
+        for status in ("Disconnected", "Unknown"):
+            with self.subTest(status=status):
+                self.domain["System"]["OpenThermConnectionStatus"] = status
+                await self.hub.read_hub_data()
+                self.assertTrue(self.hub.system.opentherm.is_configured)
+                self.assertFalse(self.hub.api_parameters.opentherm_ever_connected)
+                self.assertIsNone(self.hub.rooms.get_by_id(1).is_heating)
+        calls = [c.args[0] for c in self.controller.get_hub_data.await_args_list]
+        self.assertNotIn(WISERHUBOPENTHERM, calls)
+        self.assertNotIn(WISERHUBOPENTHERMV2, calls)
+        self.domain["System"]["OpenThermConnectionStatus"] = "Connected"
+        await self.hub.read_hub_data()
+        self.assertTrue(self.hub.rooms.get_by_id(1).is_heating)
+
+    async def test_relay_channel_four_ignores_false_opentherm_connection(self):
+        self.domain["System"].update(
+            OpenThermConnectionStatus="Connected",
+            BoilerSettings={"ControlType": "HeatSourceType_RelayControlled"},
+        )
+        self.domain["HeatingChannel"] = [{
+            "id": 4, "RoomIds": [1], "BoilerInterfaceId": 1,
+            "HeatingRelayState": "Off", "DemandOnOffOutput": "Off",
+        }]
+        self.ot_data = {"Enabled": False}
+        # Recover from detection persisted by earlier versions as well.
+        self.hub.api_parameters.opentherm_ever_connected = True
+        for output, demand in (("Off", 0), ("On", 100), ("Off", 0)):
+            with self.subTest(output=output):
+                self.domain["Room"][0].update(
+                    ControlOutputState=output, PercentageDemand=demand,
+                    HeatingActuatorIds=[],
+                )
+                await self.hub.read_hub_data()
+                self.assertIs(self.hub.rooms.get_by_id(1).is_heating, output == "On")
+                self.assertTrue(self.hub.system.opentherm.is_relay_controlled)
+                self.assertFalse(self.hub.system.opentherm.is_configured)
+                self.assertFalse(self.hub.system.opentherm.enabled)
+                self.assertFalse(self.hub.api_parameters.opentherm_ever_connected)
+                self.assertEqual(self.hub.heating_channels.get_by_room_id(1).id, 4)
+        calls = [c.args[0] for c in self.controller.get_hub_data.await_args_list]
+        self.assertNotIn(WISERHUBOPENTHERM, calls)
+        self.assertNotIn(WISERHUBOPENTHERMV2, calls)
+
+    async def test_explicit_opentherm_configuration_stays_unknown_during_outage(self):
+        self.domain["System"]["BoilerSettings"] = {
+            "ControlType": "HeatSourceType_OpenTherm",
+        }
+        self.domain["System"]["OpenThermConnectionStatus"] = "Connected"
+        await self.hub.read_hub_data()
+        self.assertTrue(self.hub.rooms.get_by_id(1).is_heating)
+        self.domain["System"]["OpenThermConnectionStatus"] = "Disconnected"
+        await self.hub.read_hub_data()
+        self.assertTrue(self.hub.system.opentherm.is_configured)
+        self.assertIsNone(self.hub.rooms.get_by_id(1).is_heating)
+
     def setUp(self):
         self.hub = WiserAPI("wiser.example", "secret")
         self.domain = {

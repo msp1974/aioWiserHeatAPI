@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.7.12
+
+- Fix: Recognise explicit OpenTherm boiler control even before a successful connection, preserving unknown heating activity during startup outages and legacy detection when the control type is missing or unrecognised (asantaga/wiserHomeAssistantPlatform#846).
+- Fix: Honour explicit relay boiler control configuration when the hub misleadingly reports OpenTherm as connected. Use room control output for heating activity, skip OpenTherm polling, and clear false remembered OpenTherm detection (asantaga/wiserHomeAssistantPlatform#845).
+
 ## v1.7.11
 
 - Added: Energy tariff data through `tariffs`, including forecast and current-day intervals, current prices and daily averages. Use tariff data from the domain response where available, with an optional dedicated endpoint fallback.

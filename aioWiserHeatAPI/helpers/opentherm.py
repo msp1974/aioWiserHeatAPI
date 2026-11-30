@@ -175,10 +175,12 @@ class _WiserOpentherm(object):
         data: dict,
         enabled_status: str,
         ever_connected: bool = False,
+        control_type: str | None = None,
     ):
         self._data = data
         self._enabled_status = enabled_status
         self._ever_connected = ever_connected or enabled_status == "Connected"
+        self._control_type = control_type
         self._wiser_rest_controller = wiser_rest_controller
 
     @property
@@ -230,8 +232,15 @@ class _WiserOpentherm(object):
 
     @property
     def is_configured(self) -> bool:
-        """Keep a known OpenTherm installation distinct during outages."""
-        return self._ever_connected or self.enabled
+        """Prefer explicit boiler control type, including during startup outages."""
+        if self._control_type == "HeatSourceType_OpenTherm":
+            return True
+        return not self.is_relay_controlled and (self._ever_connected or self.enabled)
+
+    @property
+    def is_relay_controlled(self) -> bool:
+        """Explicit relay configuration overrides misleading connection status."""
+        return self._control_type == "HeatSourceType_RelayControlled"
 
     @property
     def connection_status(self) -> str:
@@ -241,7 +250,7 @@ class _WiserOpentherm(object):
     @property
     def enabled(self) -> bool:
         """Get Enabled"""
-        return self._data.get("Enabled", False)
+        return not self.is_relay_controlled and self._data.get("Enabled", False)
 
     @property
     def hw_enabled(self) -> bool:

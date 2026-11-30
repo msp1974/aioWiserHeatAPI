@@ -223,7 +223,14 @@ class WiserAPI:
                 "OpenThermConnectionStatus", ""
             )
             self._opentherm_data = {}
-            if opentherm == "Connected":
+            relay_controlled = (
+                (self._domain_data.get("System", {}).get("BoilerSettings") or {}).get(
+                    "ControlType"
+                ) == "HeatSourceType_RelayControlled"
+            )
+            if relay_controlled:
+                self.api_parameters.opentherm_ever_connected = False
+            if opentherm == "Connected" and not relay_controlled:
                 self.api_parameters.opentherm_ever_connected = True
                 fw_version = Version(
                     self._domain_data.get("System", {}).get(
