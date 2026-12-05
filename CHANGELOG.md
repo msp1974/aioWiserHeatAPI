@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.7.13b0
+## v1.7.13
 
 - Fix: Keep Passive Mode active during room Away Mode, using frost protection and the away temperature for modulation, or the away temperature as the temperature-limiter lower bound. Add `passive_mode_disable_when_away` to suspend Passive Mode only while Away Mode controls the room (asantaga/wiserHomeAssistantPlatform#621).
 
