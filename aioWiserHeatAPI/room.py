@@ -132,7 +132,10 @@ class _WiserRoom(object):
             and self.passive_mode_enabled
             and self.mode != WiserHeatingModeEnum.off.value
             and not self.is_boosted
-            and not self.is_away_mode
+            and not (
+                self.is_away_mode
+                and self._wiser_rest_controller._api_parameters.passive_mode_disable_when_away
+            )
             else False
         )
 
@@ -151,6 +154,12 @@ class _WiserRoom(object):
 
     @property
     def passive_mode_lower_temp(self) -> float:
+        if self.is_passive_mode and self.is_away_mode:
+            return (
+                self._wiser_rest_controller._api_parameters.away_mode_target_temperature
+                if self._passive_uses_temperature_limiter
+                else TEMP_MINIMUM
+            )
         provider = (
             self._wiser_rest_controller._api_parameters.passive_mode_lower_temp_provider
         )
@@ -178,6 +187,34 @@ class _WiserRoom(object):
 
     @property
     def passive_mode_upper_temp(self) -> float:
+        if self.is_passive_mode and self.is_away_mode:
+            away_temperature = (
+                self._wiser_rest_controller._api_parameters.away_mode_target_temperature
+            )
+            if not self._passive_uses_temperature_limiter:
+                return away_temperature
+            return max(away_temperature, self._passive_mode_home_upper_temp)
+        return self._passive_mode_home_upper_temp
+
+    @property
+    def _passive_uses_temperature_limiter(self) -> bool:
+        """Return the strategy for Auto or Manual Passive control."""
+        provider = (
+            self._wiser_rest_controller._api_parameters.passive_mode_temperature_limiter_provider
+        )
+        if provider is not None:
+            try:
+                return bool(provider(self))
+            except Exception:
+                _LOGGER.warning(
+                    "Ignoring invalid Passive Mode temperature limiter for %s",
+                    self.name,
+                    exc_info=True,
+                )
+        return False
+
+    @property
+    def _passive_mode_home_upper_temp(self) -> float:
         provider = (
             self._wiser_rest_controller._api_parameters.passive_mode_upper_temp_provider
         )
@@ -237,23 +274,11 @@ class _WiserRoom(object):
     @property
     def _auto_uses_scheduled_passive_lower_temp(self) -> bool:
         """Return whether an external limiter owns the Auto schedule target."""
-        provider = (
-            self._wiser_rest_controller._api_parameters.passive_mode_temperature_limiter_provider
-        )
-        if (
+        return (
             self.mode == WiserHeatingModeEnum.auto.value
             and self.schedule is not None
-            and provider is not None
-        ):
-            try:
-                return bool(provider(self))
-            except Exception:
-                _LOGGER.warning(
-                    "Ignoring invalid Passive Mode temperature limiter for %s",
-                    self.name,
-                    exc_info=True,
-                )
-        return False
+            and self._passive_uses_temperature_limiter
+        )
 
     @property
     def passive_lower_limit_follows_schedule(self) -> bool:
