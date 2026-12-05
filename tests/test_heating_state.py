@@ -285,6 +285,15 @@ class HeatingRefreshTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.hub.rooms.get_by_id(1).is_heating)
         self.assertIsNotNone(self.hub.heating_channels)
 
+    async def test_passive_away_temperature_follows_each_hub_refresh(self):
+        for temperature in (100, 120):
+            self.domain["System"]["AwayModeSetPointLimit"] = temperature
+            await self.hub.read_hub_data()
+            self.assertEqual(
+                self.hub.api_parameters.away_mode_target_temperature,
+                temperature / 10,
+            )
+
     async def test_relay_hub_does_not_poll_opentherm(self):
         await self.hub.read_hub_data()
         calls = [

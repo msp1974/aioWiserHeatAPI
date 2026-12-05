@@ -44,6 +44,8 @@ class WiserAPIParams:
     boost_temp_delta: int = DEFAULT_BOOST_DELTA
     hw_climate_mode: bool = False
     opentherm_ever_connected: bool = False
+    passive_mode_disable_when_away: bool = False
+    away_mode_target_temperature: float = 5.0
 
 
 # Connection info class

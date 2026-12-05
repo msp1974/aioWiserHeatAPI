@@ -299,6 +299,10 @@ class WiserAPI:
                     self.api_parameters.opentherm_ever_connected,
                 )
 
+                self.api_parameters.away_mode_target_temperature = (
+                    self._system.away_mode_target_temperature
+                )
+
                 # Schedules Collection
                 self._schedules = _WiserScheduleCollection(
                     self._wiser_rest_controller,

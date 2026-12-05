@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7.13b0
+
+- Fix: Keep Passive Mode active during room Away Mode, using frost protection and the away temperature for modulation, or the away temperature as the temperature-limiter lower bound. Add `passive_mode_disable_when_away` to suspend Passive Mode only while Away Mode controls the room (asantaga/wiserHomeAssistantPlatform#621).
+
 ## v1.7.12
 
 - Fix: Recognise explicit OpenTherm boiler control even before a successful connection, preserving unknown heating activity during startup outages and legacy detection when the control type is missing or unrecognised (asantaga/wiserHomeAssistantPlatform#846).
