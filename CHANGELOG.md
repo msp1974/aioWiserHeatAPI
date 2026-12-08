@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.7.14b0
+## v1.7.14
 
 - Fix: Discover equipment-only EV chargers with a separate identity instead of treating their application instance ID as an unrelated physical Device ID (asantaga/wiserHomeAssistantPlatform#856). Virtual device IDs use the negative equipment ID; `has_physical_device` identifies chargers with device-level controls and radio diagnostics.
 
