@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7.14b0
+
+- Fix: Discover equipment-only EV chargers with a separate identity instead of treating their application instance ID as an unrelated physical Device ID (asantaga/wiserHomeAssistantPlatform#856). Virtual device IDs use the negative equipment ID; `has_physical_device` identifies chargers with device-level controls and radio diagnostics.
+
 ## v1.7.13
 
 - Fix: Keep Passive Mode active during room Away Mode, using frost protection and the away temperature for modulation, or the away temperature as the temperature-limiter lower bound. Add `passive_mode_disable_when_away` to suspend Passive Mode only while Away Mode controls the room (asantaga/wiserHomeAssistantPlatform#621).

@@ -248,8 +248,26 @@ class _WiserDeviceCollection:
                     device_info_data = self._get_device_info_by_id(
                         equipment.get("DeviceApplicationInstanceId")
                     )
-                    if device_info_data is None:
-                        continue
+                    # Application instance IDs are not necessarily Device IDs.
+                    # Cloud chargers can collide with an unrelated Zigbee device
+                    # or have no Device record at all. Reserve negative equipment
+                    # IDs for these virtual devices, keeping physical IDs intact.
+                    if (
+                        equipment.get("CloudManaged")
+                        or device_info_data is None
+                        or device_info_data.get("ProductType") != "EVSE"
+                    ):
+                        device_info_data = {
+                            "id": -equipment["id"],
+                            "ProductType": "EVSE",
+                            "ModelIdentifier": "EVSE",
+                            "Name": equipment.get("EquipmentName", "EVSE"),
+                            "Type": (
+                                "CloudDevice"
+                                if equipment.get("CloudManaged")
+                                else "Equipment"
+                            ),
+                        }
                     self._device_collection[device_type]._items.append(
                         device_config.device_class(
                             self._wiser_rest_controller,

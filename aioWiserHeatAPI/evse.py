@@ -9,6 +9,11 @@ class _WiserEVSE(_WiserDevice):
     """A Wiser EVSE represented by a Device and an Equipment record."""
 
     @property
+    def has_physical_device(self) -> bool:
+        """Return whether device-level commands and radio diagnostics apply."""
+        return self.id >= 0
+
+    @property
     def equipment(self) -> _WiserEquipment:
         """Return the EVSE equipment data."""
         return _WiserEquipment(self._device_type_data)
