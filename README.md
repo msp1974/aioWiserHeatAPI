@@ -36,6 +36,18 @@ usually identifies itself as `WiserHeatXXXXXX`.
 Hub discovery is also available through the API; see
 [discovery.py](aioWiserHeatAPI/discovery.py).
 
+### 3. Verify the HTTPS connection on supported hubs
+
+Pass `require_https=True` to `WiserAPI` to start with HTTPS and verify the
+hub certificate using the system trust store. The host must match the
+certificate. For a hub with a self-signed certificate, pass
+`https_fingerprint` with the certificate's SHA-256 fingerprint obtained
+through a trusted channel. A fingerprint also requires HTTPS. The default
+port of 80 maps to 443 in HTTPS mode.
+
+Verified mode fails if the hub cannot establish a trusted HTTPS connection.
+Default connection behavior continues to support older HTTP-only hubs.
+
 ## Documentation
 
 - [API documentation](docs/info.md)

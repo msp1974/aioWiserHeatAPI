@@ -1,13 +1,16 @@
 """Tests for Wiser REST protocol handling."""
 
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import aiohttp
 from aioWiserHeatAPI.exceptions import WiserHubRESTError
 from aioWiserHeatAPI.rest_controller import (
     _WiserConnectionInfo,
     _WiserRestController,
+    WiserRestActionEnum,
 )
+from aioWiserHeatAPI.wiserhub import WiserAPI
 
 
 class WiserRestControllerHTTPSTest(unittest.TestCase):
@@ -88,6 +91,46 @@ class WiserRestControllerHTTPSTest(unittest.TestCase):
             )
 
         self.assertFalse(self.controller.use_https)
+
+
+class VerifiedHubHTTPSTest(unittest.IsolatedAsyncioTestCase):
+    def test_rejects_a_malformed_fingerprint(self):
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            WiserAPI("wiser.example.com", "secret", https_fingerprint="ab")
+
+    async def test_first_request_verifies_https_without_following_redirects(self):
+        for settings in (
+            {"require_https": True},
+            {"https_fingerprint": ":".join(["aB"] * 32)},
+        ):
+            with self.subTest(settings=settings):
+                api = WiserAPI("wiser.example.com", "secret", **settings)
+                controller = api._wiser_rest_controller
+                self.assertTrue(controller.use_https)
+                # A protocol selection flag cannot downgrade verified mode.
+                controller.use_https = False
+                session = MagicMock()
+                request = session.request
+                response = request.return_value.__aenter__.return_value
+                response.status = 200
+                response.ok = True
+                response.read = AsyncMock(return_value=b"{}")
+                with (
+                    patch("aioWiserHeatAPI.rest_controller.aiohttp.TCPConnector") as connector,
+                    patch("aioWiserHeatAPI.rest_controller.aiohttp.ClientSession") as client,
+                ):
+                    client.return_value.__aenter__.return_value = session
+                    await controller._execute_request(
+                        WiserRestActionEnum.GET, "{0}:{1}/data/domain/"
+                    )
+                ssl = connector.call_args.kwargs["ssl"]
+                if "require_https" in settings:
+                    self.assertIs(ssl, True)
+                else:
+                    self.assertIsInstance(ssl, aiohttp.Fingerprint)
+                    self.assertEqual(ssl.fingerprint, b"\xab" * 32)
+                self.assertEqual(request.call_args.args[1], "https://wiser.example.com:443/data/domain/")
+                self.assertFalse(request.call_args.kwargs["allow_redirects"])
 
 
 if __name__ == "__main__":

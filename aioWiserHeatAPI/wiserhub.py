@@ -81,6 +81,9 @@ class WiserAPI:
         units: Optional[WiserUnitsEnum] = WiserUnitsEnum.metric,
         extra_config_file: Optional[str] = None,
         enable_automations: Optional[bool] = True,
+        *,
+        require_https: bool = False,
+        https_fingerprint: str | None = None,
     ):
         # Connection variables
         self._wiser_api_connection = _WiserConnectionInfo()
@@ -93,6 +96,8 @@ class WiserAPI:
         self._wiser_api_connection.units = units
         self._wiser_api_connection.extra_config_file = extra_config_file
         self._wiser_api_connection.enable_automations = enable_automations
+        self._wiser_api_connection.require_https = require_https
+        self._wiser_api_connection.https_fingerprint = https_fingerprint
 
         # Hub Data
         self._domain_data = {}

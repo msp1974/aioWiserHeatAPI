@@ -57,6 +57,8 @@ class _WiserConnectionInfo(object):
         self.units = WiserUnitsEnum.metric
         self.extra_config_file: str | None = None
         self.enable_automations: bool = False
+        self.require_https: bool = False
+        self.https_fingerprint: str | None = None
 
 
 # Enums
@@ -87,7 +89,16 @@ class _WiserRestController(object):
         self._extra_config: _WiserExtraConfig = None
 
         self._last_exception = None
-        self.use_https: bool = False
+        self._tls_verification: bool | aiohttp.Fingerprint = False
+        if wiser_connection_info is not None:
+            if wiser_connection_info.https_fingerprint is not None:
+                fingerprint = wiser_connection_info.https_fingerprint.replace(":", "")
+                if not re.fullmatch(r"[0-9a-fA-F]{64}", fingerprint):
+                    raise ValueError("Expected a SHA-256 HTTPS certificate fingerprint")
+                self._tls_verification = aiohttp.Fingerprint(bytes.fromhex(fingerprint))
+            elif wiser_connection_info.require_https:
+                self._tls_verification = True
+        self.use_https = bool(self._tls_verification)
 
     def remove_control_characters(self, data: str):
         """Remove control charactwers from string."""
@@ -169,7 +180,7 @@ class _WiserRestController(object):
         """
 
         # Set correct http(s) prefix
-        if self.use_https:
+        if self.use_https or self._tls_verification:
             port = self._wiser_connection_info.port
             url = "https://" + url.format(
                 self._wiser_connection_info.host, 443 if port == 80 else port
@@ -204,7 +215,8 @@ class _WiserRestController(object):
 
         try:
             async with aiohttp.ClientSession(
-                version=http_version, connector=aiohttp.TCPConnector(ssl=False)
+                version=http_version,
+                connector=aiohttp.TCPConnector(ssl=self._tls_verification),
             ) as session:
                 async with session.request(action.value, url, **kwargs) as response:
                     await asyncio.sleep(0)

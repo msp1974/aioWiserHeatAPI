@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add verified HTTPS from the first request using either the system trust store or a trusted SHA-256 certificate fingerprint.
+
 ## v1.7.14
 
 - Fix: Discover equipment-only EV chargers with a separate identity instead of treating their application instance ID as an unrelated physical Device ID (asantaga/wiserHomeAssistantPlatform#856). Virtual device IDs use the negative equipment ID; `has_physical_device` identifies chargers with device-level controls and radio diagnostics.
