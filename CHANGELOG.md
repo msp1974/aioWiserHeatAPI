@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.7.15
 
 - Add verified HTTPS from the first request using either the system trust store or a trusted SHA-256 certificate fingerprint.
 
