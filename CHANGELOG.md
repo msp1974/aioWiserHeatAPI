@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7.16
+
+- Expose phase B/C active power, RMS current and RMS voltage for three-phase equipment (asantaga/wiserHomeAssistantPlatform#879).
+
 ## v1.7.15
 
 - Add verified HTTPS from the first request using either the system trust store or a trusted SHA-256 certificate fingerprint.

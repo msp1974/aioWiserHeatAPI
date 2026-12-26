@@ -4,6 +4,7 @@ import unittest
 
 from aioWiserHeatAPI.helpers.equipment import (
     _WiserEquipment,
+    _WiserEquipmentPowerInfo,
     _WiserEquipmentOverPowerNotificationInfo,
     _WiserEquipmentUnderPowerNotificationInfo,
 )
@@ -146,3 +147,36 @@ class WiserEquipmentNotificationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WiserEquipmentPhasePowerTest(unittest.TestCase):
+    """Per-phase properties preserve hub values and absent measurements."""
+
+    def test_three_phase_values(self) -> None:
+        """Map the issue's hub payload without mixing total and phase A power."""
+        power = _WiserEquipmentPowerInfo({
+            "TotalActivePower": 672, "ActivePower": 306,
+            "ActivePowerPhB": 0, "ActivePowerPhC": 365,
+            "RMSCurrent": 2, "RMSCurrentPhB": 0, "RMSCurrentPhC": 2,
+            "RMSVoltage": 234, "RMSVoltagePhB": 234, "RMSVoltagePhC": 233,
+        })
+        expected = {
+            "total_active_power": 672, "active_power": 306,
+            "active_power_ph_b": 0, "active_power_ph_c": 365,
+            "rms_current": 2, "rms_current_ph_b": 0, "rms_current_ph_c": 2,
+            "rms_voltage": 234, "rms_voltage_ph_b": 234, "rms_voltage_ph_c": 233,
+        }
+        for name, value in expected.items():
+            with self.subTest(property=name):
+                self.assertEqual(getattr(power, name), value)
+
+    def test_missing_null_and_fractional_values(self) -> None:
+        """Missing fields stay unknown; fractional and signed values survive."""
+        for field, key in (("active_power", "ActivePower"), ("rms_current", "RMSCurrent"), ("rms_voltage", "RMSVoltage")):
+            for phase in ("b", "c"):
+                accessor = f"{field}_ph_{phase}"
+                hub_key = f"{key}Ph{phase.upper()}"
+                for value in (None, 0, 1.25, -2):
+                    with self.subTest(accessor=accessor, value=value):
+                        self.assertEqual(getattr(_WiserEquipmentPowerInfo({hub_key: value}), accessor), value)
+                self.assertIsNone(getattr(_WiserEquipmentPowerInfo({}), accessor))
