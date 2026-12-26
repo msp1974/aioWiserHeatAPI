@@ -39,6 +39,36 @@ class _WiserEquipmentPowerInfo:
         """Get rms voltage"""
         return self._data.get("RMSVoltage", None)
 
+    @property
+    def active_power_ph_b(self) -> int | float | None:
+        """Get phase B active power, or None when not reported."""
+        return self._data.get("ActivePowerPhB")
+
+    @property
+    def active_power_ph_c(self) -> int | float | None:
+        """Get phase C active power, or None when not reported."""
+        return self._data.get("ActivePowerPhC")
+
+    @property
+    def rms_current_ph_b(self) -> int | float | None:
+        """Get phase B RMS current, or None when not reported."""
+        return self._data.get("RMSCurrentPhB")
+
+    @property
+    def rms_current_ph_c(self) -> int | float | None:
+        """Get phase C RMS current, or None when not reported."""
+        return self._data.get("RMSCurrentPhC")
+
+    @property
+    def rms_voltage_ph_b(self) -> int | float | None:
+        """Get phase B RMS voltage, or None when not reported."""
+        return self._data.get("RMSVoltagePhB")
+
+    @property
+    def rms_voltage_ph_c(self) -> int | float | None:
+        """Get phase C RMS voltage, or None when not reported."""
+        return self._data.get("RMSVoltagePhC")
+
 
 #  Add for a notification feature Notification if the   Power is under or over a threshold
 #  for  a time (periodmins)...
