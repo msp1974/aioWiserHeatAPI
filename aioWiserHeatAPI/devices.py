@@ -343,7 +343,7 @@ class _WiserDeviceCollection:
                             )
 
     def _get_temp_device_room_id(self, domain_data: dict, device_id: int) -> int:
-        rooms = domain_data.get("Room")
+        rooms = domain_data.get("Room") or []
         for room in rooms:
             room_device_list = []
             room_device_list.extend(room.get("SmartValveIds", []))

@@ -330,7 +330,7 @@ class WiserAPI:
                 )
 
                 # Rooms Collection
-                room_data = self._domain_data.get("Room", [])
+                room_data = self._domain_data.get("Room") or []
                 self._rooms = _WiserRoomCollection(
                     self._wiser_rest_controller,
                     room_data,
