@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7.17
+
+- Recognise the `Rolling24hView` spelling reported by Smart-enabled hubs, return detached Smart plan data and add `schedules.get_smart_by_id()` for generated plans (asantaga/wiserHomeAssistantPlatform#834).
+
 ## v1.7.16
 
 - Expose phase B/C active power, RMS current and RMS voltage for three-phase equipment (asantaga/wiserHomeAssistantPlatform#879).
