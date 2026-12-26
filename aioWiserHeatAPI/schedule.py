@@ -1,5 +1,6 @@
 import json
 import time
+from copy import deepcopy
 from datetime import datetime, timedelta
 
 import aiofiles
@@ -526,7 +527,11 @@ class _WiserSmartSchedule:
     @property
     def rolling24h_view(self) -> dict:
         """Return the Rolling24HView details without altering the hub payload."""
-        return self._schedule_data.get("Rolling24HView") or {}
+        for key in ("Rolling24hView", "Rolling24HView"):
+            view = self._schedule_data.get(key)
+            if isinstance(view, dict):
+                return deepcopy(view)
+        return {}
 
     @property
     def expiration_date(self) -> str | None:
@@ -538,12 +543,13 @@ class _WiserSmartSchedule:
 
     @property
     def commands(self) -> list[dict]:
-        return self.rolling24h_view.get("commands", [])
+        commands = self.rolling24h_view.get("commands")
+        return commands if isinstance(commands, list) else []
 
     @property
     def schedule_data(self) -> dict:
         """Return the raw Smart entry, including any fields added by the hub."""
-        return self._schedule_data
+        return deepcopy(self._schedule_data)
 
 
 class _WiserHeatingSchedule(_WiserSchedule):
@@ -1086,6 +1092,19 @@ class _WiserScheduleCollection(object):
     def smarts(self) -> list[_WiserSmartSchedule]:
         """Alias for :attr:`smart_schedules`."""
         return self._smart_schedules
+
+    def get_smart_by_id(self, schedule_id: int) -> _WiserSmartSchedule | None:
+        """Find a generated Smart overview independently of editable schedules.
+
+        Equipment OverviewScheduleId refers to this collection, not to the
+        regular Heating/OnOff/Level schedule IDs. Smart overviews describe the
+        hub's plan; they cannot be assigned or edited through schedule commands.
+        """
+        return next(
+            (schedule for schedule in self._smart_schedules
+             if str(schedule.id) == str(schedule_id)),
+            None,
+        )
 
     def get_by_id(
         self, schedule_type: WiserScheduleTypeEnum, schedule_id: int

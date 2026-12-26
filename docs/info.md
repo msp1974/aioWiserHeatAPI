@@ -65,6 +65,34 @@ To update form the hub:
 h.read_hub_data()
 ```
 
+## Smart schedule overviews
+
+`h.schedules.smart_schedules` contains the hub-generated plans linked from
+`device.equipment.overview_schedule_id`. Use
+`h.schedules.get_smart_by_id(overview_id)` to look up one plan:
+
+```python
+overview_id = device.equipment.overview_schedule_id
+plan = h.schedules.get_smart_by_id(overview_id) if overview_id is not None else None
+if plan is not None:
+    print(plan.current_state)
+    print(plan.expiration_date)
+    print(plan.commands)
+```
+
+These IDs are independent of regular Heating/OnOff/Level schedule IDs. Generated
+plans are deliberately excluded from `schedules.all` and regular schedule editing.
+
+Each plan exposes `current_state`, `expiration_date`, `commands` and a detached
+copy of the original `schedule_data`. Both `Rolling24hView` and `Rolling24HView`
+are accepted. Offset-free timestamps are hub-local wall times; do not assume
+they are UTC or use the client computer's timezone.
+
+`selfManagement` returns a load to automatic control; it does not mean the load
+must currently be on. `consumptionForceOff` forces consumption off. This API
+does not expose editing of generated Smart plans. Existing device controls
+(including EVSE `turn_on()` / `turn_off()`) act separately from plan editing.
+
 ## Devices
 
 The api holds a collection of all devices connected to your HeatHub.  See below for collections by device type. Collections are iterable ('all' property) and have methods to return a list of devices by criteria.  See the WiserDeviceCollection class in devices.py. They can be accessed as follows:
