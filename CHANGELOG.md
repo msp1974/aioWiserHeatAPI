@@ -1,6 +1,10 @@
 # Changelog
 
-## v1.7.17
+## v1.8.0
+
+- Fix: Allow hub setup when the domain response omits `Room` or reports it as `null`. Treat both cases as an empty room list so device discovery can continue (asantaga/wiserHomeAssistantPlatform#812).
+
+## v1.7.18
 
 - Recognise the `Rolling24hView` spelling reported by Smart-enabled hubs, return detached Smart plan data and add `schedules.get_smart_by_id()` for generated plans (asantaga/wiserHomeAssistantPlatform#834).
 
