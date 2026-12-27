@@ -278,6 +278,29 @@ class HeatingRefreshTest(unittest.IsolatedAsyncioTestCase):
             ): {},
         }[endpoint]
 
+    async def test_hub_refresh_with_unassigned_room_stat(self):
+        room = self.domain.pop("Room")[0]
+        device_id = 12
+        self.domain["Device"] = [{"id": device_id, "ProductType": "RoomStat"}]
+
+        for rooms in ({}, {"Room": None}, {"Room": []}):
+            with self.subTest(rooms=rooms):
+                self.domain.pop("Room", None)
+                self.domain.update(rooms)
+                self.domain["RoomStat"] = [{"id": device_id}]
+                await self.hub.read_hub_data()
+                self.assertEqual(self.hub.rooms.all, [])
+                self.assertEqual(
+                    self.hub.devices.roomstats.get_by_id(device_id).room_id, 0
+                )
+
+        self.domain["Room"] = [{**room, "RoomStatId": device_id}]
+        self.domain["RoomStat"] = [{"id": device_id}]
+        await self.hub.read_hub_data()
+        self.assertEqual(
+            self.hub.devices.roomstats.get_by_id(device_id).room_id, room["id"]
+        )
+
     async def test_null_smart_overview_does_not_prevent_heating_refresh(self):
         self.schedule_data = {"Smart": {"Overview": None}}
         await self.hub.read_hub_data()
